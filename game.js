@@ -1,5 +1,10 @@
 'use strict';
 
+window.addEventListener('error', (e) => {
+  const hint = document.getElementById('hint');
+  if (hint) hint.textContent = '⚠️ Error: ' + e.message;
+});
+
 const TILE = 16;
 const MAP_W = 16;
 const MAP_H = 14;
@@ -430,16 +435,16 @@ function drawRoom() {
       const x = c * TILE;
       const y = r * TILE;
       if (ROOM[r][c] === '#') {
-        ctx.fillStyle = upstairs ? '#3d3350' : '#34344e';
+        ctx.fillStyle = upstairs ? '#4d3f68' : '#45456a';
         ctx.fillRect(x, y, TILE, TILE);
-        ctx.fillStyle = upstairs ? '#322a42' : '#2a2a40';
+        ctx.fillStyle = upstairs ? '#3f3456' : '#38384f';
         ctx.fillRect(x, y + TILE - 4, TILE, 4);
-        ctx.fillStyle = upstairs ? '#473b5e' : '#3d3d5c';
+        ctx.fillStyle = upstairs ? '#5d4d7d' : '#52527a';
         ctx.fillRect(x, y, TILE, 2);
       } else {
         ctx.fillStyle = (r + c) % 2
-          ? (upstairs ? '#2b2340' : '#232336')
-          : (upstairs ? '#2e2545' : '#262640');
+          ? (upstairs ? '#3a2f52' : '#2f2f4a')
+          : (upstairs ? '#3f345a' : '#34344f');
         ctx.fillRect(x, y, TILE, TILE);
       }
     }
@@ -464,7 +469,7 @@ function drawLamp(en) {
   const l = state.lamps[en.i];
   ctx.fillStyle = '#666';
   ctx.fillRect(en.x - 1, 16, 2, 8);
-  let color = '#4a4a5a';
+  let color = '#6b6b80';
   if (l.on) {
     color = '#fff3a0';
     ctx.globalAlpha = 0.18 + 0.05 * Math.sin(performance.now() / 300);
