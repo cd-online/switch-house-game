@@ -2,62 +2,63 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>The Switch House</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>The Switch House — 8-bit</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="app">
-    <header>
-      <h1>🏠 The Switch House</h1>
-      <div id="hud">
-        <span id="floor-label">Floor 1</span>
-        <span id="timer">6:00 AM</span>
-        <span id="inspections">Inspections: 1</span>
-      </div>
+    <header id="hud">
+      <span id="floor-label">Floor 1</span>
+      <span id="trips">Trips up: 1</span>
+      <span id="timer">🌙</span>
     </header>
 
-    <main>
-      <!-- Downstairs: switches -->
-      <section id="downstairs" class="floor">
-        <h2>⬇️ Downstairs — Switch Panel</h2>
-        <p class="hint" id="switch-hint">Flip switches, then go upstairs to investigate.</p>
-        <div id="switches" class="switch-row"></div>
-        <button id="go-upstairs" class="btn-primary">🪜 Go Upstairs</button>
-      </section>
+    <div id="stage">
+      <canvas id="game" width="256" height="224"></canvas>
+    </div>
 
-      <!-- Upstairs: lamps -->
-      <section id="upstairs" class="floor hidden">
-        <h2>⬆️ Upstairs — Lamp Room</h2>
-        <p class="hint" id="lamp-hint">Click a bulb to feel its temperature. Observe carefully!</p>
-        <div id="lamps" class="lamp-row"></div>
-        <button id="go-downstairs" class="btn-secondary">⬇️ Go Back Down</button>
-      </section>
+    <p id="hint"></p>
 
-      <!-- Deduction panel -->
-      <section id="deduction" class="hidden">
-        <h2>🤔 Your Deduction</h2>
-        <p>Which switch controls which lamp?</p>
-        <div id="deduction-form"></div>
-        <button id="submit-answer" class="btn-primary">Submit Answer</button>
-      </section>
-
-      <!-- Message overlay -->
-      <div id="message" class="hidden"></div>
-    </main>
+    <div id="touch-controls">
+      <div id="dpad">
+        <button data-dir="up" class="dbtn up" aria-label="Up">▲</button>
+        <button data-dir="left" class="dbtn left" aria-label="Left">◀</button>
+        <button data-dir="right" class="dbtn right" aria-label="Right">▶</button>
+        <button data-dir="down" class="dbtn down" aria-label="Down">▼</button>
+      </div>
+      <button id="abtn" aria-label="Action">A</button>
+    </div>
 
     <footer>
-      <button id="reset-btn" class="btn-small">🔄 Reset Floor</button>
+      <button id="reset-btn" class="btn-small">🔄 Reset</button>
       <button id="notebook-btn" class="btn-small">📓 Notebook</button>
     </footer>
+  </div>
 
-    <!-- Notebook modal -->
-    <div id="notebook-modal" class="modal hidden">
-      <div class="modal-content">
-        <h3>📓 Notebook</h3>
-        <div id="notebook-content"></div>
-        <button id="close-notebook" class="btn-secondary">Close</button>
-      </div>
+  <div id="message" class="modal hidden">
+    <div class="modal-content">
+      <h2 id="message-title"></h2>
+      <p id="message-body"></p>
+      <button id="message-ok" class="btn-primary">OK</button>
+    </div>
+  </div>
+
+  <div id="notebook-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>📓 Notebook</h2>
+      <div id="notebook-content"></div>
+      <button id="close-notebook" class="btn-secondary">Close</button>
+    </div>
+  </div>
+
+  <div id="deduction-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>🤔 Your Deduction</h2>
+      <p>Which switch controls each lamp?</p>
+      <div id="deduction-form"></div>
+      <button id="submit-answer" class="btn-primary">Submit</button>
+      <button id="cancel-deduction" class="btn-secondary">Not yet</button>
     </div>
   </div>
 
