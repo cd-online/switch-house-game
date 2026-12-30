@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Switch House</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>🏠 The Switch House</h1>
+      <div id="hud">
+        <span id="floor-label">Floor 1</span>
+        <span id="timer">6:00 AM</span>
+        <span id="inspections">Inspections: 1</span>
+      </div>
+    </header>
+
+    <main>
+      <!-- Downstairs: switches -->
+      <section id="downstairs" class="floor">
+        <h2>⬇️ Downstairs — Switch Panel</h2>
+        <p class="hint" id="switch-hint">Flip switches, then go upstairs to investigate.</p>
+        <div id="switches" class="switch-row"></div>
+        <button id="go-upstairs" class="btn-primary">🪜 Go Upstairs</button>
+      </section>
+
+      <!-- Upstairs: lamps -->
+      <section id="upstairs" class="floor hidden">
+        <h2>⬆️ Upstairs — Lamp Room</h2>
+        <p class="hint" id="lamp-hint">Click a bulb to feel its temperature. Observe carefully!</p>
+        <div id="lamps" class="lamp-row"></div>
+        <button id="go-downstairs" class="btn-secondary">⬇️ Go Back Down</button>
+      </section>
+
+      <!-- Deduction panel -->
+      <section id="deduction" class="hidden">
+        <h2>🤔 Your Deduction</h2>
+        <p>Which switch controls which lamp?</p>
+        <div id="deduction-form"></div>
+        <button id="submit-answer" class="btn-primary">Submit Answer</button>
+      </section>
+
+      <!-- Message overlay -->
+      <div id="message" class="hidden"></div>
+    </main>
+
+    <footer>
+      <button id="reset-btn" class="btn-small">🔄 Reset Floor</button>
+      <button id="notebook-btn" class="btn-small">📓 Notebook</button>
+    </footer>
+
+    <!-- Notebook modal -->
+    <div id="notebook-modal" class="modal hidden">
+      <div class="modal-content">
+        <h3>📓 Notebook</h3>
+        <div id="notebook-content"></div>
+        <button id="close-notebook" class="btn-secondary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
