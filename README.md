@@ -1,6 +1,8 @@
-# 🏠 The Switch House — 8-bit Edition
+# 🏠 The Switch House
 
 A top-down 8-bit puzzle game based on the classic **3 light switches and 1 lamp** riddle.
+
+**The entire game is a single self-contained `index.html`** — no build step, no dependencies, no external files. Just open it in any browser.
 
 ## The Riddle
 
@@ -10,21 +12,22 @@ You have 3 light switches downstairs and 1 lamp upstairs. You can flip the switc
 
 ## How to Play
 
-You control a little character in a top-down house:
+You see your little character in a top-down house:
 
-- **Tap any object** (switch, bulb, elevator) — your character walks over and uses it
-- **D-pad + A button** (mobile) or **arrow keys/WASD + Space** (desktop) for manual control
-- Flip switches downstairs, then tap the **elevator** to ride upstairs
-- Upstairs, tap a **bulb** to feel its temperature
-- Ride back down and make your **deduction**
+- **Tap any switch** — your character physically walks over and flips it on or off
+- **Tap the elevator** — your character walks in, the doors close, and they appear upstairs (one ride up only!)
+- **Tap the bulb** — your character walks over and feels its temperature (hot / warm / cold)
+- **Ride back down** — give your verdict: which switch controls which lamp?
+
+Prefer manual control? Use the **D-pad + A button** (mobile) or **arrow keys/WASD + Space** (desktop).
 
 ### Mechanics
 
-- **Heat simulation** — bulbs heat up while on (10/sec) and cool down when off (4/sec). Temperature is hidden until you touch the bulb
+- **Heat simulation** — bulbs heat up while on and slowly cool when off. Temperature is hidden until your character touches the bulb
 - **One trip up** — the elevator only goes up once per floor
 - **Notebook** — every action is logged for deduction
 - **Timer** — later floors add time pressure
-- **Chiptune sound effects** — generated with WebAudio, no assets needed
+- **Chiptune sound effects** — generated with WebAudio, no audio files
 
 ## Floors
 
@@ -34,11 +37,11 @@ You control a little character in a top-down house:
 | **2 — The Twin Problem** | 4 switches, 2 lamps. One switch powers BOTH lamps, the rest are duds. |
 | **3 — The Timer** | 5 switches, 3 lamps, 2-minute time limit. |
 
-Wrong deduction? The house rewires itself and you try again with a fresh random mapping.
+Wrong verdict? The house rewires itself and you try again with a fresh random mapping.
 
 ## Run It
 
-No build step, no dependencies. Open `index.html` in any modern browser, or serve it:
+Open `index.html` in any modern browser, or serve it:
 
 ```bash
 python3 -m http.server 8000
@@ -46,10 +49,9 @@ python3 -m http.server 8000
 
 Playable at: **https://cd-online.github.io/switch-house-game/**
 
-## Files
+## Robustness
 
-| File | Description |
-|------|-------------|
-| `index.html` | Game shell, HUD, touch controls, modals |
-| `style.css` | 8-bit styling, pixelated canvas rendering |
-| `game.js` | Engine: game loop, avatar sprites, collision, elevator, heat sim, levels, sound |
+- Single file: no separate CSS/JS files that can get out of sync in a browser cache
+- A "Loading…" indicator is shown until the first frame renders — if it stays, the script didn't start
+- Any JavaScript error is displayed in a red banner at the top of the page instead of failing silently
+- Input works via click, pointer, touch, and mouse events with fallbacks for older browsers

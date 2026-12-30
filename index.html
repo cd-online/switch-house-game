@@ -1,67 +1,932 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>The Switch House — 8-bit</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>The Switch House</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body {
+  background:#1a1a2e; color:#f0f0ff;
+  font-family:'Courier New',ui-monospace,monospace;
+  -webkit-user-select:none; user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+#app {
+  max-width:560px; margin:0 auto; padding:12px;
+  display:flex; flex-direction:column; align-items:center; gap:10px;
+}
+#hud { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+#hud span {
+  background:#262640; border:2px solid #4a4a72; border-radius:6px;
+  padding:6px 10px; font-size:12px; font-weight:bold;
+  text-transform:uppercase; letter-spacing:1px;
+}
+#stage {
+  position:relative; width:min(100%,512px);
+}
+canvas {
+  display:block; width:100%; height:auto;
+  background:#000; border:4px solid #5a5a8a; border-radius:8px;
+  image-rendering:pixelated;
+  touch-action:none; cursor:pointer;
+}
+#boot {
+  position:absolute; inset:4px; z-index:2;
+  display:flex; align-items:center; justify-content:center;
+  background:#000; color:#fff; font-size:14px; text-align:center;
+  padding:20px; line-height:1.6;
+}
+#hint {
+  min-height:34px; font-size:12px; color:#b8b8d8;
+  text-align:center; line-height:1.5; max-width:480px;
+}
+#touch {
+  display:none; width:100%; max-width:480px;
+  justify-content:space-between; align-items:flex-end;
+  padding:4px 8px; touch-action:none;
+}
+#touch.show { display:flex; }
+#dpad {
+  display:grid; gap:6px;
+  grid-template-areas:". up ." "left . right" ". down .";
+}
+.dbtn {
+  width:54px; height:54px; font-size:20px;
+  background:#262640; color:#f0f0ff;
+  border:2px solid #4a4a72; border-radius:10px;
+  touch-action:none;
+}
+.dbtn:active { background:#4a4a72; }
+.dbtn.up{grid-area:up;} .dbtn.left{grid-area:left;}
+.dbtn.right{grid-area:right;} .dbtn.down{grid-area:down;}
+#abtn {
+  width:74px; height:74px; border-radius:50%;
+  font-size:28px; font-weight:bold;
+  background:#e94560; color:#fff; border:3px solid #ff8fa3;
+  touch-action:none;
+}
+#abtn:active { filter:brightness(1.3); }
+#footer { display:flex; gap:8px; }
+button { font-family:inherit; font-weight:bold; cursor:pointer; border-radius:8px; }
+.btn-small {
+  padding:8px 14px; font-size:12px;
+  background:#262640; color:#b8b8d8; border:2px solid #4a4a72;
+}
+.btn-primary {
+  padding:12px 24px; font-size:14px;
+  background:#e94560; color:#fff; border:none; margin:6px;
+}
+.btn-secondary {
+  padding:12px 24px; font-size:14px;
+  background:#262640; color:#f0f0ff; border:2px solid #4a4a72; margin:6px;
+}
+.modal {
+  position:fixed; inset:0; z-index:100;
+  background:rgba(0,0,0,0.82);
+  display:flex; align-items:center; justify-content:center; padding:16px;
+}
+.modal-content {
+  background:#262640; border:3px solid #4a4a72; border-radius:12px;
+  padding:24px; max-width:420px; width:100%;
+  max-height:80vh; overflow-y:auto; text-align:center;
+}
+.modal-content h2 { font-size:18px; margin-bottom:12px; }
+.modal-content p {
+  font-size:13px; color:#b8b8d8; margin-bottom:16px;
+  white-space:pre-line; line-height:1.6;
+}
+.hidden { display:none !important; }
+.vrow {
+  display:flex; align-items:center; justify-content:center;
+  gap:10px; margin-bottom:12px; font-size:14px;
+}
+.vrow select {
+  font-family:inherit; font-size:14px; padding:8px 12px;
+  background:#1a1a2e; color:#f0f0ff;
+  border:2px solid #4a4a72; border-radius:6px;
+}
+#notebook-content {
+  text-align:left; font-size:12px; color:#b8b8d8;
+  line-height:1.8; margin-bottom:16px;
+}
+#notebook-content .entry { border-bottom:1px solid #4a4a72; padding:4px 0; }
+#error-box {
+  display:none; position:fixed; top:0; left:0; right:0; z-index:999;
+  background:#c62828; color:#fff; padding:12px;
+  font-size:12px; line-height:1.5; white-space:pre-wrap;
+}
+</style>
 </head>
 <body>
-  <div id="app">
-    <header id="hud">
-      <span id="floor-label">Floor 1</span>
-      <span id="trips">Trips up: 1</span>
-      <span id="timer">🌙</span>
-    </header>
+<div id="error-box"></div>
 
-    <div id="stage">
-      <canvas id="game" width="256" height="224"></canvas>
-    </div>
-
-    <p id="hint"></p>
-
-    <div id="touch-controls">
-      <div id="dpad">
-        <button data-dir="up" class="dbtn up" aria-label="Up">▲</button>
-        <button data-dir="left" class="dbtn left" aria-label="Left">◀</button>
-        <button data-dir="right" class="dbtn right" aria-label="Right">▶</button>
-        <button data-dir="down" class="dbtn down" aria-label="Down">▼</button>
-      </div>
-      <button id="abtn" aria-label="Action">A</button>
-    </div>
-
-    <footer>
-      <button id="reset-btn" class="btn-small">🔄 Reset</button>
-      <button id="notebook-btn" class="btn-small">📓 Notebook</button>
-    </footer>
+<div id="app">
+  <div id="hud">
+    <span id="floor-label">Floor 1</span>
+    <span id="trips">Trips up: 1</span>
+    <span id="timer">🌙</span>
   </div>
 
-  <div id="message" class="modal hidden">
-    <div class="modal-content">
-      <h2 id="message-title"></h2>
-      <p id="message-body"></p>
-      <button id="message-ok" class="btn-primary">OK</button>
-    </div>
+  <div id="stage">
+    <canvas id="game" width="256" height="224"></canvas>
+    <div id="boot">Loading…</div>
   </div>
 
-  <div id="notebook-modal" class="modal hidden">
-    <div class="modal-content">
-      <h2>📓 Notebook</h2>
-      <div id="notebook-content"></div>
-      <button id="close-notebook" class="btn-secondary">Close</button>
+  <p id="hint"></p>
+
+  <div id="touch">
+    <div id="dpad">
+      <button data-dir="up" class="dbtn up">▲</button>
+      <button data-dir="left" class="dbtn left">◀</button>
+      <button data-dir="right" class="dbtn right">▶</button>
+      <button data-dir="down" class="dbtn down">▼</button>
     </div>
+    <button id="abtn">A</button>
   </div>
 
-  <div id="deduction-modal" class="modal hidden">
-    <div class="modal-content">
-      <h2>🤔 Your Deduction</h2>
-      <p>Which switch controls each lamp?</p>
-      <div id="deduction-form"></div>
-      <button id="submit-answer" class="btn-primary">Submit</button>
-      <button id="cancel-deduction" class="btn-secondary">Not yet</button>
-    </div>
+  <div id="footer">
+    <button id="reset-btn" class="btn-small">🔄 Reset</button>
+    <button id="notebook-btn" class="btn-small">📓 Notebook</button>
   </div>
+</div>
 
-  <script src="game.js"></script>
+<div id="message" class="modal hidden">
+  <div class="modal-content">
+    <h2 id="message-title"></h2>
+    <p id="message-body"></p>
+    <button id="message-ok" class="btn-primary">OK</button>
+  </div>
+</div>
+
+<div id="verdict" class="modal hidden">
+  <div class="modal-content">
+    <h2>🤔 Your Verdict</h2>
+    <p>Which switch controls each lamp?</p>
+    <div id="verdict-form"></div>
+    <button id="submit-answer" class="btn-primary">Submit</button>
+    <button id="cancel-verdict" class="btn-secondary">Not yet</button>
+  </div>
+</div>
+
+<div id="notebook-modal" class="modal hidden">
+  <div class="modal-content">
+    <h2>📓 Notebook</h2>
+    <div id="notebook-content"></div>
+    <button id="close-notebook" class="btn-secondary">Close</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+function $(id){ return document.getElementById(id); }
+
+function showError(msg){
+  var box = $('error-box');
+  if (box) { box.style.display = 'block'; box.textContent = '⚠ ' + msg; }
+}
+window.addEventListener('error', function(e){
+  showError(e.message || 'Unknown error');
+});
+
+var TILE = 16, MAPW = 16, MAPH = 14;
+var VW = MAPW * TILE, VH = MAPH * TILE;
+var SPEED = 70, REACH = 26;
+
+var ROOM = [
+  '################',
+  '#..............#',
+  '#..............#',
+  '#..............#',
+  '#..............#',
+  '#..............#',
+  '#..............#',
+  '#..............#',
+  '#..............#',
+  '#..............#',
+  '#..............#',
+  '#..............#',
+  '#..............#',
+  '################'
+];
+
+var LEVELS = [
+  {
+    name: 'Floor 1: The Classic', ns: 3, nl: 1, trips: 1, shared: false, time: 0,
+    hint: 'Tap a switch and your character walks over and flips it. Leave one ON ~15 seconds to heat the bulb, then turn it OFF. You get ONE elevator ride up!'
+  },
+  {
+    name: 'Floor 2: The Twin Problem', ns: 4, nl: 2, trips: 1, shared: true, time: 0,
+    hint: 'One switch powers BOTH lamps. The other switches are duds. One ride up only!'
+  },
+  {
+    name: 'Floor 3: The Timer', ns: 5, nl: 3, trips: 1, shared: false, time: 120,
+    hint: '5 switches, 3 lamps, 2 minutes. Heat several bulbs at once, then think fast!'
+  }
+];
+
+var canvas = $('game');
+var ctx = canvas.getContext('2d');
+
+var el = {
+  floor: $('floor-label'), trips: $('trips'), timer: $('timer'),
+  hint: $('hint'), boot: $('boot'), touch: $('touch'),
+  message: $('message'), msgTitle: $('message-title'),
+  msgBody: $('message-body'), msgOk: $('message-ok'),
+  verdict: $('verdict'), vForm: $('verdict-form'),
+  vSubmit: $('submit-answer'), vCancel: $('cancel-verdict'),
+  notebook: $('notebook-modal'), nContent: $('notebook-content')
+};
+
+var state = {
+  level: 0, floor: 0,
+  switches: [], lamps: [], tripsLeft: 1,
+  player: { x: 128, y: 120, dir: 'down', walk: 0, moving: false },
+  mode: 'play',
+  rideT: 0, rideTarget: 0, rideSwitched: false, doorOpen: 1,
+  auto: null, pending: null, interactT: 0,
+  bubble: null, notes: [], timeLeft: 0, timerId: null
+};
+
+var entities = [];
+var input = { up: false, down: false, left: false, right: false };
+var actionQueued = false;
+var booted = false;
+
+var actx = null;
+function ensureAudio(){
+  try {
+    if (!actx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) actx = new AC();
+    }
+    if (actx && actx.state === 'suspended') actx.resume();
+  } catch (e) { actx = null; }
+}
+
+function tone(freq, dur, type, vol, delay){
+  if (!actx) return;
+  type = type || 'square'; vol = vol || 0.04; delay = delay || 0;
+  var t0 = actx.currentTime + delay;
+  var o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t0); o.stop(t0 + dur);
+}
+
+function sfxFlip(on){ tone(on ? 660 : 440, 0.08); }
+function sfxDing(){ tone(880, 0.15, 'square', 0.05); tone(660, 0.2, 'square', 0.05, 0.15); }
+function sfxFeel(){ tone(520, 0.07); }
+function sfxError(){ tone(140, 0.35, 'sawtooth', 0.06); }
+function sfxWin(){
+  tone(523, 0.12); tone(659, 0.12, 'square', 0.04, 0.12);
+  tone(784, 0.22, 'square', 0.04, 0.24);
+}
+
+function log(text){
+  state.notes.push('[' + new Date().toLocaleTimeString() + '] ' + text);
+}
+
+function tempLabel(heat){
+  if (heat < 40) return 'Cold';
+  if (heat < 80) return 'Warm';
+  return 'Hot';
+}
+
+function initLevel(index){
+  var level = LEVELS[index];
+  state.level = index;
+  state.floor = 0;
+  state.tripsLeft = level.trips;
+  state.mode = 'play';
+  state.auto = null; state.pending = null; state.interactT = 0;
+  state.bubble = null; state.notes = [];
+  state.player = { x: 128, y: 120, dir: 'down', walk: 0, moving: false };
+  actionQueued = false;
+
+  state.switches = [];
+  for (var i = 0; i < level.ns; i++) {
+    state.switches.push({ id: i, on: false, controls: [], isDud: true });
+  }
+  state.lamps = [];
+  for (var j = 0; j < level.nl; j++) {
+    state.lamps.push({ id: j, on: false, heat: 0, controlledBy: null, felt: false });
+  }
+  assignMappings(level);
+
+  if (state.timerId) clearInterval(state.timerId);
+  state.timerId = null;
+  if (level.time) {
+    state.timeLeft = level.time;
+    state.timerId = setInterval(tickTimer, 1000);
+  } else {
+    state.timeLeft = 0;
+  }
+
+  buildEntities();
+  updateHUD();
+  log('--- ' + level.name + ' ---');
+}
+
+function assignMappings(level){
+  var order = state.switches.map(function(_, i){ return i; })
+    .sort(function(){ return Math.random() - 0.5; });
+  if (level.shared) {
+    var sw = state.switches[order[0]];
+    sw.controls = [0, 1]; sw.isDud = false;
+    state.lamps.forEach(function(l){ l.controlledBy = sw.id; });
+  } else {
+    state.lamps.forEach(function(l, i){
+      var s = state.switches[order[i]];
+      s.controls = [l.id]; s.isDud = false;
+      l.controlledBy = s.id;
+    });
+  }
+}
+
+function buildEntities(){
+  entities = [];
+  var list = state.floor === 0 ? state.switches : state.lamps;
+  var type = state.floor === 0 ? 'switch' : 'lamp';
+  list.forEach(function(_, i){
+    var x = Math.round((i + 1) * VW / (list.length + 1));
+    entities.push({
+      type: type, i: i, x: x,
+      y: state.floor === 0 ? 24 : 32,
+      stand: { x: x, y: state.floor === 0 ? 48 : 60 }
+    });
+  });
+  entities.push({
+    type: 'elevator', x: VW - 20, y: 104,
+    stand: { x: VW - 44, y: 104 }
+  });
+}
+
+function updateHUD(){
+  var level = LEVELS[state.level];
+  el.floor.textContent = level.name + (state.floor ? ' - Upstairs' : ' - Downstairs');
+  el.trips.textContent = 'Trips up: ' + state.tripsLeft;
+  el.timer.textContent = level.time ? '⏱ ' + state.timeLeft + 's' : '🌙';
+  el.hint.textContent = state.floor
+    ? 'Tap the bulb: your character walks over and feels its temperature. Tap the elevator to go back down.'
+    : level.hint;
+}
+
+function tickTimer(){
+  if (state.mode !== 'play' || state.timeLeft <= 0) return;
+  state.timeLeft--;
+  updateHUD();
+  if (state.timeLeft <= 0) {
+    clearInterval(state.timerId);
+    state.timerId = null;
+    sfxError();
+    showMessage("⏰ Time's up!", 'The sun rises and the house rewires itself...', function(){
+      initLevel(state.level);
+    });
+  }
+}
+
+function heatTick(){
+  state.lamps.forEach(function(l){
+    var sw = state.switches[l.controlledBy];
+    var energized = sw && sw.on && !sw.isDud;
+    l.on = !!energized;
+    l.heat = energized ? Math.min(100, l.heat + 5) : Math.max(0, l.heat - 2);
+  });
+}
+
+function solidAt(px, py){
+  var c = Math.floor(px / TILE), r = Math.floor(py / TILE);
+  if (c < 0 || r < 0 || c >= MAPW || r >= MAPH) return true;
+  return ROOM[r].charAt(c) === '#';
+}
+
+function boxFree(x, y){
+  return !solidAt(x - 5, y - 6) && !solidAt(x + 5, y - 6) &&
+         !solidAt(x - 5, y + 2) && !solidAt(x + 5, y + 2);
+}
+
+function movePlayer(dx, dy){
+  var p = state.player;
+  if (boxFree(p.x + dx, p.y)) p.x += dx;
+  if (boxFree(p.x, p.y + dy)) p.y += dy;
+}
+
+function nearestEntity(){
+  var p = state.player, best = null, bd = REACH;
+  entities.forEach(function(en){
+    var d = Math.hypot(p.x - en.stand.x, p.y - en.stand.y);
+    if (d < bd) { bd = d; best = en; }
+  });
+  return best;
+}
+
+function faceEntity(en){
+  var p = state.player;
+  var dx = en.x - p.x, dy = en.y - p.y;
+  p.dir = Math.abs(dx) > Math.abs(dy)
+    ? (dx < 0 ? 'left' : 'right')
+    : (dy < 0 ? 'up' : 'down');
+}
+
+function interact(en){
+  if (state.mode !== 'play') return;
+  if (en.type === 'switch') {
+    var sw = state.switches[en.i];
+    sw.on = !sw.on;
+    sfxFlip(sw.on);
+    log('Switch ' + (en.i + 1) + ' -> ' + (sw.on ? 'ON' : 'OFF'));
+  } else if (en.type === 'lamp') {
+    var l = state.lamps[en.i];
+    l.felt = true;
+    var t = l.on ? 'ON (hot!)' : tempLabel(l.heat);
+    state.bubble = { text: t, x: en.x, y: en.y - 6, until: performance.now() + 2600 };
+    log('Lamp ' + (en.i + 1) + ': ' + t);
+    sfxFeel();
+  } else if (en.type === 'elevator') {
+    if (state.floor === 0) {
+      if (state.tripsLeft > 0) startRide(1);
+      else openVerdict();
+    } else {
+      startRide(0);
+    }
+  }
+}
+
+function startRide(target){
+  state.mode = 'riding';
+  state.rideT = 0;
+  state.rideTarget = target;
+  state.rideSwitched = false;
+  state.auto = null; state.pending = null;
+  actionQueued = false;
+  if (target === 1) {
+    state.tripsLeft--;
+    log('Rode the elevator up. Trips left: ' + state.tripsLeft);
+  } else {
+    log('Rode the elevator down.');
+  }
+  sfxDing();
+  updateHUD();
+}
+
+function updateRide(dt){
+  state.rideT += dt;
+  var t = state.rideT;
+  if (t < 0.35) state.doorOpen = 1 - t / 0.35;
+  else if (t < 1.05) state.doorOpen = 0;
+  else state.doorOpen = Math.min(1, (t - 1.05) / 0.35);
+
+  if (t >= 0.7 && !state.rideSwitched) {
+    state.rideSwitched = true;
+    state.floor = state.rideTarget;
+    buildEntities();
+    state.player.x = VW - 44;
+    state.player.y = 104;
+    state.player.dir = 'left';
+    updateHUD();
+  }
+  if (t >= 1.4) {
+    state.mode = 'play';
+    state.doorOpen = 1;
+    if (state.floor === 0 && state.tripsLeft <= 0) openVerdict();
+  }
+}
+
+function updatePlayer(dt){
+  var p = state.player;
+  var dx = 0, dy = 0;
+  if (input.up) dy--;
+  if (input.down) dy++;
+  if (input.left) dx--;
+  if (input.right) dx++;
+
+  if (dx || dy) {
+    state.auto = null; state.pending = null; state.interactT = 0;
+    var len = Math.hypot(dx, dy);
+    dx /= len; dy /= len;
+    p.dir = Math.abs(dx) > Math.abs(dy)
+      ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+    movePlayer(dx * SPEED * dt, dy * SPEED * dt);
+    p.walk += dt; p.moving = true;
+  } else if (state.auto) {
+    var tx = state.auto.x - p.x, ty = state.auto.y - p.y;
+    var d = Math.hypot(tx, ty);
+    if (d < 3) {
+      p.moving = false;
+      var en = state.auto.entity;
+      state.auto = null;
+      if (en) { faceEntity(en); state.pending = en; state.interactT = 0.15; }
+    } else {
+      var sp = Math.min(SPEED * dt, d);
+      p.dir = Math.abs(tx) > Math.abs(ty)
+        ? (tx < 0 ? 'left' : 'right') : (ty < 0 ? 'up' : 'down');
+      movePlayer(tx / d * sp, ty / d * sp);
+      p.walk += dt; p.moving = true;
+    }
+  } else {
+    p.moving = false;
+  }
+
+  if (state.interactT > 0) {
+    state.interactT -= dt;
+    if (state.interactT <= 0 && state.pending) {
+      interact(state.pending);
+      state.pending = null;
+    }
+  }
+
+  if (actionQueued) {
+    actionQueued = false;
+    var near = nearestEntity();
+    if (near) interact(near);
+  }
+}
+
+function label(text, x, y, color){
+  ctx.font = 'bold 8px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(0,0,0,0.85)';
+  ctx.fillText(text, x + 1, y + 1);
+  ctx.fillStyle = color || '#ffffff';
+  ctx.fillText(text, x, y);
+}
+
+function drawRoom(){
+  var up = state.floor === 1;
+  for (var r = 0; r < MAPH; r++) {
+    for (var c = 0; c < MAPW; c++) {
+      var x = c * TILE, y = r * TILE;
+      if (ROOM[r].charAt(c) === '#') {
+        ctx.fillStyle = up ? '#6a5a8a' : '#5a5a8a';
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.fillStyle = up ? '#544670' : '#454570';
+        ctx.fillRect(x, y + TILE - 4, TILE, 4);
+        ctx.fillStyle = up ? '#7d6aa0' : '#7a7aaa';
+        ctx.fillRect(x, y, TILE, 2);
+      } else {
+        ctx.fillStyle = (r + c) % 2
+          ? (up ? '#5d4a7a' : '#4a4a6e')
+          : (up ? '#654f84' : '#525278');
+        ctx.fillRect(x, y, TILE, TILE);
+      }
+    }
+  }
+}
+
+function drawSwitch(en){
+  var sw = state.switches[en.i];
+  ctx.fillStyle = '#20202e';
+  ctx.fillRect(en.x - 7, 17, 14, 15);
+  ctx.strokeStyle = '#b8b8d8';
+  ctx.strokeRect(en.x - 6.5, 17.5, 13, 14);
+  ctx.fillStyle = sw.on ? '#7ee081' : '#9a9ab0';
+  ctx.fillRect(en.x - 3, sw.on ? 25 : 19, 6, 5);
+  if (sw.on) {
+    ctx.fillStyle = '#7ee081';
+    ctx.fillRect(en.x - 2, 34, 4, 3);
+  }
+  label(String(en.i + 1), en.x, 13, '#ffe9a0');
+}
+
+function drawLamp(en){
+  var l = state.lamps[en.i];
+  ctx.fillStyle = '#b8b8d8';
+  ctx.fillRect(en.x - 1, 16, 2, 8);
+  var color = '#9a9ab0';
+  if (l.on) {
+    color = '#fff59a';
+    ctx.globalAlpha = 0.20 + 0.06 * Math.sin(performance.now() / 300);
+    ctx.fillStyle = '#fff59a';
+    ctx.beginPath();
+    ctx.arc(en.x, 32, 22, 0, 7);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  } else if (l.felt) {
+    color = l.heat >= 80 ? '#ff5040' : l.heat >= 40 ? '#ffb040' : '#8a8aa0';
+  }
+  ctx.fillStyle = '#3a3a4e';
+  ctx.fillRect(en.x - 4, 24, 8, 3);
+  ctx.fillStyle = color;
+  ctx.fillRect(en.x - 6, 27, 12, 10);
+  label(String(en.i + 1), en.x, 50, '#ffe9a0');
+}
+
+function drawElevator(){
+  var x = VW - 16, y = 84, w = 16, h = 56;
+  ctx.fillStyle = '#20202e';
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = '#b8b8d8';
+  ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  var open = state.mode === 'riding' ? state.doorOpen : 1;
+  var panelH = Math.max(0, (h / 2) * open - 2);
+  ctx.fillStyle = '#c8c8e0';
+  ctx.fillRect(x + 2, y + 2, w - 4, panelH);
+  ctx.fillRect(x + 2, y + h / 2, w - 4, panelH);
+  ctx.fillStyle = '#0c0c14';
+  ctx.fillRect(x + 1, y - 14, w - 2, 11);
+  label(String(state.floor + 1), x + w / 2, y - 5, '#ffd54a');
+}
+
+function drawPlayer(){
+  var p = state.player;
+  var frame = p.moving ? Math.floor(p.walk * 8) % 2 : 0;
+  var sx = Math.round(p.x) - 6;
+  var sy = Math.round(p.y) - 16 + (frame ? 1 : 0);
+
+  ctx.fillStyle = '#20202e';
+  ctx.fillRect(sx + 1, sy + 6, 10, 10);
+
+  ctx.fillStyle = '#3a3a5e';
+  if (p.dir === 'left' || p.dir === 'right') {
+    ctx.fillRect(sx + 3, sy + 12, 4, 4);
+    ctx.fillRect(sx + 6, sy + 12 + (frame ? 1 : 0), 4, 4);
+  } else {
+    ctx.fillRect(sx + 2, sy + 12 + (frame ? 1 : 0), 3, 4);
+    ctx.fillRect(sx + 7, sy + 12 + (frame ? 0 : 1), 3, 4);
+  }
+
+  ctx.fillStyle = '#e94560';
+  ctx.fillRect(sx + 2, sy + 7, 8, 6);
+
+  ctx.fillStyle = '#f0c090';
+  ctx.fillRect(sx + 2, sy + 1, 8, 6);
+
+  ctx.fillStyle = '#402818';
+  if (p.dir === 'up') {
+    ctx.fillRect(sx + 2, sy, 8, 6);
+    ctx.fillStyle = '#f0c090';
+    ctx.fillRect(sx + 2, sy + 6, 8, 1);
+  } else {
+    ctx.fillRect(sx + 2, sy, 8, 2);
+    ctx.fillRect(sx + 2, sy + 2, 1, 3);
+    ctx.fillRect(sx + 9, sy + 2, 1, 3);
+  }
+
+  ctx.fillStyle = '#20202e';
+  if (p.dir === 'down') {
+    ctx.fillRect(sx + 4, sy + 4, 1, 2);
+    ctx.fillRect(sx + 7, sy + 4, 1, 2);
+  } else if (p.dir === 'left') {
+    ctx.fillRect(sx + 3, sy + 4, 1, 2);
+  } else if (p.dir === 'right') {
+    ctx.fillRect(sx + 8, sy + 4, 1, 2);
+  }
+}
+
+function drawPrompt(en){
+  var bx = en.x, by = en.y - 14;
+  if (en.type === 'elevator') { bx = en.x - 18; by = en.y; }
+  bx = Math.max(12, Math.min(VW - 12, bx));
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(bx - 6, by - 10, 12, 12);
+  ctx.fillStyle = '#20202e';
+  ctx.font = 'bold 8px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('A', bx, by);
+}
+
+function drawBubble(){
+  var b = state.bubble;
+  ctx.font = 'bold 8px monospace';
+  ctx.textAlign = 'center';
+  var w = ctx.measureText(b.text).width + 10;
+  var x = Math.max(w / 2 + 2, Math.min(VW - w / 2 - 2, b.x));
+  var y = Math.max(16, b.y - 14);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(x - w / 2, y - 9, w, 13);
+  ctx.fillStyle = '#20202e';
+  ctx.fillText(b.text, x, y + 1);
+}
+
+function render(){
+  drawRoom();
+  entities.forEach(function(en){
+    if (en.type === 'switch') drawSwitch(en);
+    else if (en.type === 'lamp') drawLamp(en);
+  });
+  drawElevator();
+
+  if (state.auto) {
+    ctx.fillStyle = '#ffd54a';
+    ctx.fillRect(Math.round(state.auto.x) - 1, Math.round(state.auto.y) - 1, 3, 3);
+  }
+
+  drawPlayer();
+
+  if (state.mode === 'play') {
+    var en = nearestEntity();
+    if (en) drawPrompt(en);
+  }
+
+  if (state.bubble && performance.now() < state.bubble.until) drawBubble();
+
+  if (state.mode === 'riding') {
+    var alpha = Math.max(0, 1 - Math.abs(state.rideT - 0.7) / 0.35);
+    if (alpha > 0) {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, VW, VH);
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+var last = performance.now();
+function frame(now){
+  try {
+    var dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    if (state.mode === 'play') updatePlayer(dt);
+    else if (state.mode === 'riding') updateRide(dt);
+    render();
+    if (!booted) {
+      booted = true;
+      el.boot.style.display = 'none';
+    }
+  } catch (e) {
+    showError(e.message || String(e));
+  }
+  requestAnimationFrame(frame);
+}
+
+function showMessage(title, body, cb){
+  state.mode = 'overlay';
+  actionQueued = false;
+  el.msgTitle.textContent = title;
+  el.msgBody.textContent = body;
+  el.message.classList.remove('hidden');
+  el.msgOk.onclick = function(){
+    el.message.classList.add('hidden');
+    state.mode = 'play';
+    if (cb) cb();
+  };
+}
+
+function openVerdict(){
+  state.mode = 'overlay';
+  actionQueued = false;
+  state.auto = null;
+  el.vForm.innerHTML = '';
+  state.lamps.forEach(function(l){
+    var row = document.createElement('div');
+    row.className = 'vrow';
+    var lab = document.createElement('label');
+    lab.textContent = 'Lamp ' + (l.id + 1) + ':';
+    var sel = document.createElement('select');
+    sel.id = 'deduct-lamp-' + l.id;
+    sel.innerHTML = '<option value="">— choose —</option>';
+    state.switches.forEach(function(sw){
+      var opt = document.createElement('option');
+      opt.value = String(sw.id);
+      opt.textContent = 'Switch ' + (sw.id + 1);
+      sel.appendChild(opt);
+    });
+    row.appendChild(lab);
+    row.appendChild(sel);
+    el.vForm.appendChild(row);
+  });
+  el.verdict.classList.remove('hidden');
+}
+
+function closeVerdict(){
+  el.verdict.classList.add('hidden');
+  state.mode = 'play';
+}
+
+function submitAnswer(){
+  var correct = true;
+  var results = [];
+  state.lamps.forEach(function(l){
+    var sel = $('deduct-lamp-' + l.id);
+    var guessed = sel.value === '' ? -1 : parseInt(sel.value, 10);
+    if (guessed === l.controlledBy) {
+      results.push('✅ Lamp ' + (l.id + 1) + ' -> Switch ' + (l.controlledBy + 1));
+    } else {
+      results.push('❌ Lamp ' + (l.id + 1) + ' was actually Switch ' + (l.controlledBy + 1));
+      correct = false;
+    }
+  });
+
+  if (correct) {
+    closeVerdict();
+    sfxWin();
+    if (state.level < LEVELS.length - 1) {
+      showMessage('🎉 Correct!', results.join('\n') + '\n\nNext: ' + LEVELS[state.level + 1].name, function(){
+        initLevel(state.level + 1);
+      });
+    } else {
+      showMessage('🏆 You Win!', results.join('\n') + '\n\nEvery switch in the house is mapped. The end... for now.', null);
+    }
+  } else {
+    sfxError();
+    el.verdict.classList.add('hidden');
+    showMessage('❌ Not quite', results.join('\n') + '\n\nThe house rewires itself. Try again!', function(){
+      initLevel(state.level);
+    });
+  }
+}
+
+function openNotebook(){
+  el.nContent.innerHTML = state.notes
+    .map(function(e){ return '<div class="entry">' + e + '</div>'; })
+    .join('');
+  el.notebook.classList.remove('hidden');
+}
+
+function handleTap(x, y){
+  if (state.mode !== 'play') return;
+  var best = null, bd = 30;
+  entities.forEach(function(en){
+    var d = Math.min(
+      Math.hypot(x - en.x, y - en.y),
+      Math.hypot(x - en.stand.x, y - en.stand.y)
+    );
+    if (d < bd) { bd = d; best = en; }
+  });
+  if (best) {
+    state.auto = { x: best.stand.x, y: best.stand.y, entity: best };
+  } else {
+    state.auto = {
+      x: Math.max(24, Math.min(VW - 24, x)),
+      y: Math.max(30, Math.min(VH - 24, y)),
+      entity: null
+    };
+  }
+}
+
+window.addEventListener('keydown', function(e){
+  var k = e.key.toLowerCase();
+  if (['arrowup','arrowdown','arrowleft','arrowright',' '].indexOf(k) >= 0) e.preventDefault();
+  ensureAudio();
+  if (k === 'arrowup' || k === 'w') input.up = true;
+  if (k === 'arrowdown' || k === 's') input.down = true;
+  if (k === 'arrowleft' || k === 'a') input.left = true;
+  if (k === 'arrowright' || k === 'd') input.right = true;
+  if (k === ' ' || k === 'enter') actionQueued = true;
+});
+
+window.addEventListener('keyup', function(e){
+  var k = e.key.toLowerCase();
+  if (k === 'arrowup' || k === 'w') input.up = false;
+  if (k === 'arrowdown' || k === 's') input.down = false;
+  if (k === 'arrowleft' || k === 'a') input.left = false;
+  if (k === 'arrowright' || k === 'd') input.right = false;
+});
+
+canvas.addEventListener('click', function(e){
+  ensureAudio();
+  var r = canvas.getBoundingClientRect();
+  var x = (e.clientX - r.left) * (VW / r.width);
+  var y = (e.clientY - r.top) * (VH / r.height);
+  handleTap(x, y);
+});
+
+function onPress(node, down, up){
+  if (window.PointerEvent) {
+    node.addEventListener('pointerdown', function(e){ e.preventDefault(); ensureAudio(); down(); });
+    node.addEventListener('pointerup', up);
+    node.addEventListener('pointercancel', up);
+    node.addEventListener('pointerleave', up);
+  } else {
+    node.addEventListener('touchstart', function(e){ e.preventDefault(); ensureAudio(); down(); });
+    node.addEventListener('touchend', up);
+    node.addEventListener('mousedown', function(e){ e.preventDefault(); ensureAudio(); down(); });
+    node.addEventListener('mouseup', up);
+  }
+}
+
+Array.prototype.forEach.call(document.querySelectorAll('.dbtn'), function(btn){
+  var dir = btn.getAttribute('data-dir');
+  onPress(btn, function(){ input[dir] = true; }, function(){ input[dir] = false; });
+});
+
+onPress($('abtn'), function(){ actionQueued = true; }, function(){});
+
+$('reset-btn').addEventListener('click', function(){ initLevel(state.level); });
+$('notebook-btn').addEventListener('click', openNotebook);
+$('close-notebook').addEventListener('click', function(){
+  el.notebook.classList.add('hidden');
+});
+el.vSubmit.addEventListener('click', submitAnswer);
+el.vCancel.addEventListener('click', closeVerdict);
+
+if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
+  el.touch.classList.add('show');
+}
+
+setTimeout(function(){
+  if (!booted) {
+    el.boot.textContent = '⚠ The game script did not start. Reload the page, or try a different browser.';
+  }
+}, 5000);
+
+initLevel(0);
+setInterval(heatTick, 500);
+requestAnimationFrame(frame);
+</script>
 </body>
 </html>
